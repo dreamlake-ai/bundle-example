@@ -1,7 +1,7 @@
 {
   "name": "bundle-example",
   "namespace": "dreamlake",
-  "title": "bundle-example",
+  "title": "Bundle example",
   "entries": {
     "arm": {
       "kind": "robot",
@@ -11,6 +11,47 @@
         "robots/arm.xml*",
         "bundle_example-*"
       ]
+    },
+    "hinge-position": {
+      "kind": "sensor",
+      "title": "Hinge position",
+      "description": "Read the arm hinge angle in radians from the installed package.",
+      "uses": [
+        "bundle_example-*"
+      ]
+    },
+    "mujoco-physics": {
+      "kind": "physics",
+      "title": "MuJoCo physics",
+      "uses": []
+    },
+    "mujoco": {
+      "kind": "backend",
+      "title": "MuJoCo backend",
+      "path": "backends/mujoco.py",
+      "uses": [
+        "backends/mujoco.py*",
+        "bundle_example-*"
+      ],
+      "components": {
+        "physics": "#mujoco-physics"
+      }
+    },
+    "hold-position": {
+      "kind": "task",
+      "title": "Hold position",
+      "description": "Reset a one-hinge arm and step it with a torque action.",
+      "uses": [
+        "bundle_example-*"
+      ],
+      "deps": {
+        "#arm": {},
+        "#hinge-position": {}
+      },
+      "backends": {
+        "mujoco": "#mujoco"
+      },
+      "defaultBackend": "mujoco"
     }
   }
 }

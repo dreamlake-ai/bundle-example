@@ -1,80 +1,99 @@
 # Bundle example
 
-This example publishes a toy MuJoCo model and a Python wheel from the same
-source. It shows how to build a bundle locally and use the package from a
-Git checkout or a locked DreamLake entry.
+Build an articulated arm and a small MuJoCo task from a Python source repo. Publish the model and wheel together so a consumer can restore the same release and run the task.
 
-## Work on the source
+## 1. Set up the source
 
-With Python 3.10 or later and `uv` installed:
+Clone this repo to try the example. To start your own Python bundle in a new Git repo, run `dl bundle init <slug> --root --python --namespace <namespace>` from its root.
+
+```text
+bundle-example/
+├── src/
+│   └── bundle_example/
+│       ├── assets/arm.xml
+│       ├── backends/mujoco.py
+│       ├── sensors/joint_position.py
+│       └── tasks/hold_position.py
+├── validation_example/run.py
+├── scripts/
+│   ├── build_bundle.sh
+│   └── check_consumption.sh
+├── README.md
+├── bundle.json
+├── pyproject.toml
+└── .gitignore
+```
+
+The arm is a robot entry. The task declares the arm and hinge sensor in `deps` and selects the MuJoCo backend. The backend declares the physics entry. Importing the package leaves task setup to the consuming app, which calls `create_task()` explicitly.
 
 ```sh
 uv venv
 uv pip install -e '.[mujoco]'
-.venv/bin/python -c 'from bundle_example import load_model; print(load_model().njnt)'
+.venv/bin/python -I validation_example/run.py
 ```
 
-## Build and publish
+## 2. Build and publish
+
+Use CLI 0.158.0 or later. Commit the source, then run the build script from this repo. It builds a wheel from the committed checkout using `dl bundle build` and stages the runtime files at the paths declared in `bundle.json`.
 
 ```sh
 ./scripts/build_bundle.sh
-dl bundle push dist/bundle-example --namespace dreamlake --release v1.0.1 --dry-run
+NS=your-namespace
+dl bundle check './dist/bundle-example#arm'
+dl bundle check './dist/bundle-example#hold-position'
+dl bundle push dist/bundle-example --namespace "$NS" --release v1.1.0 --dry-run
 ```
 
-Review the staged files. With publish access to the target namespace, use
-the same command without `--dry-run`. To publish your own copy, choose a
-namespace you manage and use the matching ref below.
+```text
+dist/bundle-example/
+├── backends/mujoco.py
+├── robots/arm.xml
+├── bundle_example-0.2.0-py3-none-any.whl
+├── README.md
+└── bundle.json
+```
 
-## Use the published package
+Keep `dist/` out of Git. Review the dry run, then publish with the same arguments and replace `--dry-run` with `-m 'Add the hold-position task'`. Use your own namespace and an unused release tag.
 
-From a fresh consumer project:
+## 3. Add and run the release
+
+From a fresh consumer project, add the exact task release you published in step 2. The task pull includes the arm, sensor, backend, and wheel.
 
 ```sh
-dl bundle add 'dreamlake/bundle-example@v1.0.0#arm'
+ref="$NS/bundle-example@v1.1.0#hold-position:mujoco"
+dl bundle add "$ref"
 wheel=$(find bundles -name 'bundle_example-*.whl')
 uv venv
 uv pip install "./${wheel}[mujoco]"
-.venv/bin/python -c 'from bundle_example import load_model; print(load_model().njnt)'
+payload=$(dirname "$wheel")
+.venv/bin/python -I ../bundle-example/validation_example/run.py \
+  --model "$payload/robots/arm.xml" --backend "$payload/backends/mujoco.py"
 ```
-
-Track `bundles.json` and `bundles.lock.json`. Ignore `bundles/` and `.venv/`.
-Use `dl bundle sync` in a fresh clone to restore the exact download.
-
-Run the clean-consumption test from this checkout:
-
-```sh
-./scripts/check_consumption.sh 'dreamlake/bundle-example@v1.0.0#arm'
-```
-
-## Try a local change in the consumer
-
-Build the payload in the authoring checkout. From the consumer project root,
-link an existing pin to that directory with a CLI that supports `bundle link`:
-
-```sh
-ref='dreamlake/bundle-example@v1.0.0#arm'
-dl bundle link "$ref" ../bundle-example/dist/bundle-example
-dl bundle sync
-```
-
-The model at `bundles/dreamlake/bundle-example/v1/arm/robots/arm.xml` now points
-into the local payload. A locked sync keeps the local link and the tracked pin,
-so other checkouts still restore the published model. To test changes to Python
-code, install the authoring checkout in editable mode using
-`uv pip install -e '../bundle-example[mujoco]'` in the consumer environment.
-
-Restore the published files when you finish:
-
-```sh
-dl bundle unlink "$ref"
-```
-
-## Layout
 
 ```text
-├── src/bundle_example/     Package and authored MJCF
-├── scripts/                Build and clean-consumption commands
-├── dist/bundle-example/    Generated payload, ignored by Git
-├── bundle.json             Bundle metadata and the arm entry
-└── pyproject.toml          Python package metadata
+consumer/
+├── bundles/<namespace>/bundle-example/v<snapshot>/hold-position/mujoco/
+│   ├── backends/mujoco.py
+│   ├── robots/arm.xml
+│   ├── bundle_example-0.2.0-py3-none-any.whl
+│   └── bundle.json
+├── .venv/
+├── bundles.json
+└── bundles.lock.json
 ```
+
+Commit the manifest and lockfile. Ignore the downloaded bundle directory and virtual environment. Use `dl bundle sync` to restore the files in another checkout. From the authoring repo, run `./scripts/check_consumption.sh "$ref"` to exercise add, locked sync, wheel install, and a task step in fresh environments.
+
+To try the already published arm on its own, add `dreamlake/bundle-example@v1.0.0#arm`.
+
+## Try source changes in a consumer
+
+Use an editable install to test Python imports. If your app opens a model through the bundle path, build the authoring payload, then link the existing pin from the consumer project:
+
+```sh
+dl bundle link "$ref" ../bundle-example/dist/bundle-example
+dl bundle sync
+uv pip install -e '../bundle-example[mujoco]'
+```
+
+The consumer keeps the saved pin. Run `dl bundle unlink "$ref"` to restore the published files, then install the published wheel again to restore the published Python code.
