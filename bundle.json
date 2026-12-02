@@ -1,5 +1,16 @@
 {
   "name": "bundle-example",
   "namespace": "dreamlake",
-  "title": "bundle-example"
+  "title": "bundle-example",
+  "entries": {
+    "arm": {
+      "kind": "robot",
+      "title": "Example arm",
+      "model": "robots/arm.xml",
+      "uses": [
+        "robots/arm.xml*",
+        "bundle_example-*"
+      ]
+    }
+  }
 }

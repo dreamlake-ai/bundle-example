@@ -52,7 +52,6 @@ Run the clean-consumption test from this checkout:
 ├── src/bundle_example/     Package and authored MJCF
 ├── scripts/                Build and clean-consumption commands
 ├── dist/bundle-example/    Generated payload, ignored by Git
-├── entries/arm.json        Files delivered for the arm
-├── bundle.json             Bundle metadata
+├── bundle.json             Bundle metadata and the arm entry
 └── pyproject.toml          Python package metadata
 ```
