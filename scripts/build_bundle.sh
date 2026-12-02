@@ -17,10 +17,11 @@ work=$(mktemp -d dist/.bundle-build.XXXXXX)
 trap 'rm -rf "$work"' EXIT
 source="$work/source"
 payload="$work/payload"
-mkdir -p "$source" "$payload/robots"
+mkdir -p "$source" "$payload/robots" "$payload/backends"
 git archive HEAD | tar -xf - -C "$source"
-uv build --wheel --out-dir "$payload" "$source"
+dl bundle build "$source" --output "$payload"
 cp "$source/README.md" "$source/bundle.json" "$payload/"
 cp "$source/src/bundle_example/assets/arm.xml" "$payload/robots/"
+cp "$source/src/bundle_example/backends/mujoco.py" "$payload/backends/"
 python3 -c 'import os, sys; os.rename(*sys.argv[1:])' "$payload" "$output"
 printf 'Prepared %s\n' "$output"

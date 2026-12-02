@@ -6,6 +6,7 @@ if [[ $# == 0 ]]; then
   exit 2
 fi
 
+validation="$(cd "$(dirname "$0")/../validation_example" && pwd)/run.py"
 ref="$1"
 shift
 test_dir=$(mktemp -d)
@@ -28,4 +29,8 @@ test -n "$wheel"
 uv venv --python 3.10
 uv pip install --python .venv/bin/python "./${wheel}[mujoco]"
 .venv/bin/python -I -c 'from bundle_example import load_model; model = load_model(); assert model.njnt == 1'
+if [[ "$ref" == *"#hold-position"* ]]; then
+  payload=$(dirname "$wheel")
+  .venv/bin/python -I "$validation" --model "$payload/robots/arm.xml" --backend "$payload/backends/mujoco.py"
+fi
 printf 'Clean add, locked sync, wheel install, and MuJoCo compile passed.\n'
