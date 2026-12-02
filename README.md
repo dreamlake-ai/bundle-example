@@ -18,7 +18,7 @@ uv pip install -e '.[mujoco]'
 
 ```sh
 ./scripts/build_bundle.sh
-dl bundle push dist/bundle-example --namespace dreamlake --release v1.0.0 --dry-run
+dl bundle push dist/bundle-example --namespace dreamlake --release v1.0.1 --dry-run
 ```
 
 Review the staged files. With publish access to the target namespace, use
@@ -44,6 +44,29 @@ Run the clean-consumption test from this checkout:
 
 ```sh
 ./scripts/check_consumption.sh 'dreamlake/bundle-example@v1.0.0#arm'
+```
+
+## Try a local change in the consumer
+
+Build the payload in the authoring checkout. From the consumer project root,
+link an existing pin to that directory with a CLI that supports `bundle link`:
+
+```sh
+ref='dreamlake/bundle-example@v1.0.0#arm'
+dl bundle link "$ref" ../bundle-example/dist/bundle-example
+dl bundle sync
+```
+
+The model at `bundles/dreamlake/bundle-example/v1/arm/robots/arm.xml` now points
+into the local payload. A locked sync keeps the local link and the tracked pin,
+so other checkouts still restore the published model. To test changes to Python
+code, install the authoring checkout in editable mode using
+`uv pip install -e '../bundle-example[mujoco]'` in the consumer environment.
+
+Restore the published files when you finish:
+
+```sh
+dl bundle unlink "$ref"
 ```
 
 ## Layout
