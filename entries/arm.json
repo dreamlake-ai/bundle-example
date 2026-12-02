@@ -1,0 +1,9 @@
+{
+  "kind": "robot",
+  "title": "Example arm",
+  "model": "robots/arm.xml",
+  "uses": [
+    "robots/arm.xml*",
+    "bundle_example-*"
+  ]
+}
